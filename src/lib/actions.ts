@@ -7,6 +7,7 @@ import { db, sources, endpoints, mcps, mcpTools } from "@/db";
 import { parseOpenApiSpec, toToolName, type ParsedSpec } from "@/lib/openapi";
 import { discoverSpec } from "@/lib/spec-discovery";
 import { encryptAuthConfig, mergeSecrets } from "@/lib/secrets";
+import { requireUser } from "@/lib/auth";
 
 export type ActionResult = {
   ok: boolean;
@@ -81,6 +82,7 @@ function loadSource(id: number) {
 // ---------------- Sources ----------------
 
 export async function createSource(formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const name = String(formData.get("name") || "").trim();
   const baseUrl = String(formData.get("baseUrl") || "").trim();
   if (!name || !baseUrl) return { ok: false, error: "Name and base URL are required." };
@@ -103,6 +105,7 @@ export async function createSource(formData: FormData): Promise<ActionResult> {
 }
 
 export async function updateSource(id: number, formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const name = String(formData.get("name") || "").trim();
   const baseUrl = String(formData.get("baseUrl") || "").trim();
   if (!name || !baseUrl) return { ok: false, error: "Name and base URL are required." };
@@ -126,6 +129,7 @@ export async function updateSource(id: number, formData: FormData): Promise<Acti
 }
 
 export async function deleteSource(id: number): Promise<ActionResult> {
+  await requireUser();
   // MCPs que usam tools desta fonte: se algum estiver publicado, volta a rascunho
   // (as tools são removidas junto via cascade ao apagar os endpoints).
   const affectedMcpIds = db
@@ -152,6 +156,7 @@ export async function deleteSource(id: number): Promise<ActionResult> {
 }
 
 export async function importOpenApi(formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const specUrl = String(formData.get("specUrl") || "").trim();
   const specText = String(formData.get("specText") || "").trim();
 
@@ -223,6 +228,7 @@ export async function importOpenApi(formData: FormData): Promise<ActionResult> {
 // ---------------- Endpoints ----------------
 
 export async function createEndpoint(sourceId: number, formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const method = String(formData.get("method") || "GET").toUpperCase();
   const path = String(formData.get("path") || "").trim();
   if (!path.startsWith("/")) return { ok: false, error: "The path must start with `/`." };
@@ -244,6 +250,7 @@ export async function createEndpoint(sourceId: number, formData: FormData): Prom
 }
 
 export async function deleteEndpoint(id: number): Promise<ActionResult> {
+  await requireUser();
   // MCPs que expõem este endpoint perdem a tool via cascade. Um MCP publicado
   // que fique sem nenhuma tool volta a rascunho, em vez de servir uma lista vazia.
   const affectedMcpIds = db
@@ -279,6 +286,7 @@ function unpublishEmptyMcps(mcpIds: number[]) {
 }
 
 export async function toggleEndpoint(id: number, enabled: boolean): Promise<ActionResult> {
+  await requireUser();
   db.update(endpoints).set({ enabled }).where(eq(endpoints.id, id)).run();
   revalidatePath("/sources");
   return { ok: true };
@@ -287,6 +295,7 @@ export async function toggleEndpoint(id: number, enabled: boolean): Promise<Acti
 // ---------------- MCPs ----------------
 
 export async function createMcp(formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const name = String(formData.get("name") || "").trim();
   if (!name) return { ok: false, error: "Name is required." };
 
@@ -311,6 +320,7 @@ export async function createMcp(formData: FormData): Promise<ActionResult> {
 }
 
 export async function updateMcp(id: number, formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const name = String(formData.get("name") || "").trim();
   if (!name) return { ok: false, error: "Name is required." };
 
@@ -338,12 +348,14 @@ export async function updateMcp(id: number, formData: FormData): Promise<ActionR
 }
 
 export async function deleteMcp(id: number): Promise<ActionResult> {
+  await requireUser();
   db.delete(mcps).where(eq(mcps.id, id)).run();
   revalidatePath("/mcps");
   return { ok: true };
 }
 
 export async function publishMcp(id: number): Promise<ActionResult> {
+  await requireUser();
   const toolCount = db
     .select({ id: mcpTools.id })
     .from(mcpTools)
@@ -365,6 +377,7 @@ export async function publishMcp(id: number): Promise<ActionResult> {
 }
 
 export async function unpublishMcp(id: number): Promise<ActionResult> {
+  await requireUser();
   db.update(mcps).set({ published: false }).where(eq(mcps.id, id)).run();
   revalidatePath("/mcps");
   revalidatePath(`/mcps/${id}`);
@@ -372,6 +385,7 @@ export async function unpublishMcp(id: number): Promise<ActionResult> {
 }
 
 export async function regenerateToken(id: number): Promise<ActionResult> {
+  await requireUser();
   db.update(mcps).set({ token: tokenGen() }).where(eq(mcps.id, id)).run();
   revalidatePath(`/mcps/${id}`);
   return { ok: true };
@@ -384,6 +398,7 @@ export async function toggleMcpTool(
   endpointId: number,
   selected: boolean
 ): Promise<ActionResult> {
+  await requireUser();
   const existing = db
     .select()
     .from(mcpTools)
@@ -422,6 +437,7 @@ export async function toggleMcpTool(
 }
 
 export async function updateMcpTool(toolId: number, formData: FormData): Promise<ActionResult> {
+  await requireUser();
   const toolName = String(formData.get("toolName") || "")
     .trim()
     .replace(/[^A-Za-z0-9_-]/g, "_")

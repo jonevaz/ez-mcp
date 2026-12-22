@@ -58,11 +58,30 @@ export const usageLogs = sqliteTable("usage_logs", {
   createdAt: integer("created_at").notNull(),
 });
 
+// Usuário administrador do painel (single-user: na prática, uma linha só)
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(), // scrypt$N$r$p$salt$hash
+  createdAt: integer("created_at").notNull(),
+});
+
+// Sessões do painel. `id` é o SHA-256 do token do cookie, nunca o token em si.
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
 export type Source = typeof sources.$inferSelect;
 export type Endpoint = typeof endpoints.$inferSelect;
 export type Mcp = typeof mcps.$inferSelect;
 export type McpTool = typeof mcpTools.$inferSelect;
 export type UsageLog = typeof usageLogs.$inferSelect;
+export type User = typeof users.$inferSelect;
 
 // Parâmetro de endpoint (armazenado como JSON em endpoints.params_schema)
 export type EndpointParam = {

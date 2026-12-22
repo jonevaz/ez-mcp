@@ -17,9 +17,9 @@ operations as MCP tools.
 
 ## Status
 
-Early. Single-user, self-hosted, **no authentication on the admin UI**. Run it on
-your machine or behind something that handles access control — do not put it on
-the open internet as-is. See [Security](#security).
+Early. Single-user and self-hosted. The admin UI is protected by a username and
+password, but there is no SSRF guard or rate limiting yet, so think twice before
+putting it on the open internet as-is. See [Security](#security).
 
 ## Features
 
@@ -48,6 +48,10 @@ npm run dev
 
 The SQLite database is created automatically at `data/app.db`.
 
+On first start, open the app and create the admin account on the setup page.
+That page is only available until an account exists — and until then anyone who
+can reach the port can claim the instance — so do it right away.
+
 ## Connecting an agent
 
 After publishing an MCP, copy the snippet from its detail page:
@@ -58,10 +62,26 @@ claude mcp add --transport http petstore http://localhost:3000/api/mcp/petstore 
 
 ## Security
 
-**The admin UI has no authentication.** Anyone who can reach the port can create
-sources, publish MCPs and read the MCP access tokens. Bind it to localhost, or
-put it behind a reverse proxy / VPN / SSO. Published MCP endpoints are separately
-protected by a per-MCP Bearer token.
+**Admin UI login.** The admin UI requires the username and password created on
+first start. Passwords are hashed with scrypt; sessions are random tokens in an
+`HttpOnly`, `SameSite=Lax` cookie (`Secure` in production) and only their SHA-256
+is stored. Sessions last 7 days and signing out deletes them server-side. After 5
+failed attempts for a username within 15 minutes, logins for it are refused for
+15 minutes (this counter is in memory and resets when the process restarts).
+Published MCP endpoints do not use the login: each one is protected by its own
+Bearer token.
+
+Serve the app over HTTPS when it is not on localhost, or the cookie and password
+travel in clear text.
+
+**Forgot the password?** There is no reset flow in the UI. Stop the app, delete
+the account, and create a new one on the setup page:
+
+```bash
+sqlite3 data/app.db "DELETE FROM users;"
+```
+
+This also signs out every session.
 
 **Source credentials are encrypted at rest** (AES-256-GCM) and never sent to the
 browser — the form shows a placeholder for stored secrets. The encryption key
