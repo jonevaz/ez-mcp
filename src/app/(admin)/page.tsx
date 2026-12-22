@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { desc, gte, sql } from "drizzle-orm";
 import { db, mcps, usageLogs } from "@/db";
@@ -81,6 +82,7 @@ export default async function HomePage({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
+  await requireUser();
   const { page: pageParam } = await searchParams;
   const requestedPage = Math.max(1, parseInt(pageParam || "1", 10) || 1);
   const { totals, today, allMcps, publishedCount, perMcp, recent, recentPage, recentPageCount } =

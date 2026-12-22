@@ -1,10 +1,12 @@
+import { requireUser } from "@/lib/auth";
 import { db, sources, endpoints } from "@/db";
 import { SourcesView } from "@/components/sources/SourcesView";
 import { toClientSource } from "@/lib/source-dto";
 
 export const dynamic = "force-dynamic";
 
-export default function SourcesPage() {
+export default async function SourcesPage() {
+  await requireUser();
   const allSources = db.select().from(sources).all();
   const allEndpoints = db.select().from(endpoints).all();
 

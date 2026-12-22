@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Database, Server } from "lucide-react";
+import { LayoutDashboard, Database, Server, LogOut } from "lucide-react";
+import { logout } from "@/lib/auth-actions";
 
 const NAV = [
   { href: "/", label: "Home", icon: LayoutDashboard },
@@ -10,7 +11,7 @@ const NAV = [
   { href: "/mcps", label: "MCPs", icon: Server },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({ username }: { username: string | null }) {
   const pathname = usePathname();
 
   return (
@@ -91,6 +92,50 @@ export function AppSidebar() {
           color: "var(--text-on-dark-faint)",
         }}
       >
+        {username && (
+          <form
+            action={logout}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              marginBottom: "var(--space-3)",
+            }}
+          >
+            <span
+              title={username}
+              style={{
+                color: "var(--text-on-dark-muted)",
+                fontSize: 13,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {username}
+            </span>
+            <button
+              type="submit"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                background: "transparent",
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                color: "var(--text-on-dark-muted)",
+                fontFamily: "var(--font-display)",
+                fontWeight: 600,
+                fontSize: 13,
+              }}
+            >
+              <LogOut size={15} strokeWidth={2} />
+              Sign out
+            </button>
+          </form>
+        )}
         We turn your APIs into MCP servers.
       </div>
     </aside>

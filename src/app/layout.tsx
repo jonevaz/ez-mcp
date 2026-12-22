@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { AppSidebar } from "@/components/AppSidebar";
 
 export const metadata: Metadata = {
   title: "ez-mcp",
@@ -23,23 +22,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body>
-        <div style={{ display: "flex", minHeight: "100vh" }}>
-          <AppSidebar />
-          <main
-            style={{
-              flex: 1,
-              minWidth: 0,
-              background: "var(--surface-muted)",
-              padding: "var(--space-10) var(--space-12)",
-            }}
-          >
-            <div style={{ maxWidth: "var(--container-lg)", margin: "0 auto" }}>
-              {children}
-            </div>
-          </main>
-        </div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, mcps, mcpTools, endpoints, sources } from "@/db";
@@ -10,6 +11,7 @@ export default async function McpDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireUser();
   const { id } = await params;
   const mcpId = Number(id);
   if (!Number.isInteger(mcpId)) notFound();
