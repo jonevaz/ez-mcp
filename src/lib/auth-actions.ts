@@ -12,6 +12,10 @@ export type AuthFormState = { error?: string; username?: string };
 
 const INVALID_CREDENTIALS = "Invalid username or password.";
 
+// Calcula o hash fictício já na carga do módulo, para que nem a primeira
+// tentativa com usuário inexistente responda mais rápido que as outras.
+void getDummyHash();
+
 export async function setupAdmin(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   if (hasAnyUser()) redirect("/login");
 

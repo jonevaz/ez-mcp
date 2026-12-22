@@ -6,6 +6,8 @@
 export const MAX_FAILURES = 5;
 export const WINDOW_MS = 15 * 60 * 1000;
 export const LOCKOUT_MS = 15 * 60 * 1000;
+/** Acima disso, entradas sem efeito são descartadas (evita crescer sem limite). */
+export const PRUNE_THRESHOLD = 1000;
 
 type Entry = { failures: number[]; lockedUntil: number };
 
@@ -36,6 +38,20 @@ export class LoginThrottle {
       entry.failures = [];
     }
     this.entries.set(key, entry);
+    if (this.entries.size > PRUNE_THRESHOLD) this.prune(now);
+  }
+
+  /** Remove entradas que já não bloqueiam nem têm falhas dentro da janela. */
+  private prune(now: number): void {
+    for (const [key, entry] of this.entries) {
+      const active = entry.lockedUntil > now || entry.failures.some((t) => now - t < WINDOW_MS);
+      if (!active) this.entries.delete(key);
+    }
+  }
+
+  /** Quantos usuários estão sendo rastreados (para testes). */
+  get size(): number {
+    return this.entries.size;
   }
 
   recordSuccess(username: string): void {

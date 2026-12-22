@@ -98,6 +98,9 @@ source as equivalent to the ability to make requests from the server.
 ## Known limitations
 
 - No SSRF guard, no per-MCP rate limiting, no request retries.
+- Login lockout is per username, not per client: someone who knows the admin
+  username can keep it locked out by failing 5 times every 15 minutes. There is
+  no per-IP limit, because behind a reverse proxy every request would share one.
 - Argument validation is shallow by design: it checks top-level parameters
   (presence, type, enum) and the required top-level fields of the body. Nested
   rules are left to the source API.
